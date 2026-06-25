@@ -1,0 +1,84 @@
+<tool id="BIIChange" name="Biodiversity Intactness Index Change" version="1.0">
+  <description>This script generates a raster of the change in the Biodiversity Intactness Index betwen two chosen time points.</description>
+  <requirements>
+    <requirement type="package">r-proj</requirement>
+    <requirement type="package">r-gdalutilities</requirement>
+    <requirement type="package">conda-build</requirement>
+    <requirement type="package">r-curl</requirement>
+    <requirement type="package">r-dplyr</requirement>
+    <requirement type="package">r-sf</requirement>
+    <requirement type="package">r-tidyselect</requirement>
+    <requirement type="package">r-remotes</requirement>
+    <requirement type="package">r-this.path</requirement>
+    <requirement type="package">r-devtools</requirement>
+    <requirement type="package">r-magrittr</requirement>
+    <requirement type="package">r-landscapemetrics</requirement>
+    <requirement type="package">r-rgbif</requirement>
+    <requirement type="package">r-rjava</requirement>
+    <requirement type="package">r-enmeval</requirement>
+    <requirement type="package">r-ggsci</requirement>
+    <requirement type="package">r-rredlist</requirement>
+    <requirement type="package">r-terra</requirement>
+    <requirement type="package">r-rjson</requirement>
+    <requirement type="package">r-rnaturalearthdata</requirement>
+    <requirement type="package">r-tidyverse</requirement>
+    <requirement type="package">r-geojsonsf</requirement>
+    <requirement type="package">proj</requirement>
+    <requirement type="package">r-rnaturalearth</requirement>
+    <requirement type="package">r-rcurl</requirement>
+    <requirement type="package">r-essentials</requirement>
+    <requirement type="package">r-rstac</requirement>
+    <requirement type="package">r-purrr</requirement>
+    <requirement type="package">libgdal</requirement>
+    <requirement type="package">r-gdalutils</requirement>
+    <requirement type="package">r-jpeg</requirement>
+    <requirement type="package">r-stars</requirement>
+    <requirement type="package">r-dismo</requirement>
+    <requirement type="package">r-downloader</requirement>
+    <requirement type="package">r-base</requirement>
+    <requirement type="package">r-png</requirement>
+    <requirement type="package">r-stringr</requirement>
+    <requirement type="package" version="1.4.4">duckdb</requirement>
+    <requirement type="package">r-gdalcubes</requirement>
+    <requirement type="package">r-abind</requirement>
+  </requirements>
+  <command detect_errors="exit_code"><![CDATA[
+mkdir rasters &&
+#set $rasters_names = ''
+#for $rasters_elm in $rasters:
+ln -s '$rasters' 'rasters/${rasters_elm.element_identifier}' &&
+#set $rasters_names += ${rasters_elm.element_identifier} + ","
+#end for
+
+
+python '$__tool_directory__/data-formater.py'
+	'rasters' 'image/tiff;application=geotiff[]' '$rasters_name'
+	'start_year' 'text' '$start_year'
+	'end_year' 'text' '$end_year'
+&&
+Rscript '$__tool_directory__/BIIchange.R']]></command>
+  <inputs>
+    <param name="rasters" label="Rasters of BII" help=" description: Rasters for BII format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="start_year" label="Start year for BII raster comparison" help="example: 2000 description: Reference BII year for raster plotting. The BII layers start in 2000 and end in 2020, in intervals of 5 years." optional="true" type="text"/>
+    <param name="end_year" label="End year for BII comparison" help="example: 2020 description: BII layer to compare to the start year. The BII layers start in 2000 and end in 2020, in intervals of 5 years." optional="true" type="text"/>
+  </inputs>
+  <outputs>
+    <collection name="bii_change" label="Change in BII" format="tiff" type="list">
+      <discover_datasets directory="bii_change"/>
+    </collection>
+  </outputs>
+  <help><![CDATA[## INPUTS ##
+Rasters of BII:
+	Rasters for BII
+	
+Start year for BII raster comparison:
+	Reference BII year for raster plotting. The BII layers start in 2000 and end in 2020, in intervals of 5 years.
+	example: 2000
+End year for BII comparison:
+	BII layer to compare to the start year. The BII layers start in 2000 and end in 2020, in intervals of 5 years.
+	example: 2020
+## OUTPUTS ##
+Change in BII:
+	BII layer to compare to the start year. The BII layers start in 2000 and end in 2020, in intervals of 5 years.
+]]></help>
+</tool>
