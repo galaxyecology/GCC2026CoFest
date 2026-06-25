@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<tool_dependency>
+    <package name="duckdbfs" version="0.1.2">
+        <install version="1.0">
+            <actions>
+                <action type="make_directory">$INSTALL_DIR/lib/R</action>
+                <action type="set_environment_for_install">
+                    <environment_variable name="R_LIBS" action="set_to">$INSTALL_DIR/lib/R</environment_variable>
+                </action>
+                <action type="shell_command">
+Rscript -e 'remotes::install_version("duckdbfs", version = "0.1.2", lib = "$INSTALL_DIR/lib/R", dependencies = FALSE, upgrade = "never")'
+                </action>
+                <action type="set_environment">
+                    <environment_variable name="R_LIBS" action="prepend_to">$INSTALL_DIR/lib/R</environment_variable>
+                </action>
+            </actions>
+        </install>
+        <readme>
+            ...
+        </readme>
+    </package>
+
+    <package name="duckspatial" version="0.9.0">
+        <install version="1.0">
+            <actions>
+                <action type="make_directory">$INSTALL_DIR/lib/R</action>
+                <action type="set_environment_for_install">
+                    <environment_variable name="R_LIBS" action="set_to">$INSTALL_DIR/lib/R</environment_variable>
+                </action>
+                <action type="shell_command">
+Rscript -e 'remotes::install_github("Cidree/duckspatial@v0.9.0", lib = "$INSTALL_DIR/lib/R", dependencies = FALSE, upgrade = "never")'
+                </action>
+                <action type="set_environment">
+                    <environment_variable name="R_LIBS" action="prepend_to">$INSTALL_DIR/lib/R</environment_variable>
+                </action>
+            </actions>
+        </install>
+        <readme>
+            ...
+        </readme>
+    </package>
+</tool_dependency>
