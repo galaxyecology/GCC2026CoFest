@@ -1,0 +1,58 @@
+<tool id="bilbi_weighted_mean" name="Weighted means for CSIRO layers" version="1.0">
+  <description>This script calculates the weighted arithmetic mean for the CSIRO BILBI layers PARC, BHI, and BERI to calculate summary statistics over an area of interest.</description>
+  <requirements>
+    <requirement type="package">r-rjson</requirement>
+    <requirement type="package">r-terra</requirement>
+    <requirement type="package">r-tidyverse</requirement>
+  </requirements>
+  <command detect_errors="exit_code"><![CDATA[
+mkdir bilbi_indicator &&
+#set $bilbi_indicator_names = ''
+#for $bilbi_indicator_elm in $bilbi_indicator:
+ln -s '$bilbi_indicator' 'bilbi_indicator/${bilbi_indicator_elm.element_identifier}' &&
+#set $bilbi_indicator_names += ${bilbi_indicator_elm.element_identifier} + ","
+#end for
+
+mkdir bilbi_denominator &&
+#set $bilbi_denominator_names = ''
+#for $bilbi_denominator_elm in $bilbi_denominator:
+ln -s '$bilbi_denominator' 'bilbi_denominator/${bilbi_denominator_elm.element_identifier}' &&
+#set $bilbi_denominator_names += ${bilbi_denominator_elm.element_identifier} + ","
+#end for
+
+ln -s '$study_area' '${study_area_elm.element_identifier}';
+
+python '$__tool_directory__/data-formater.py'
+	'bilbi_indicator' 'image/tiff;application=geotiff[]' '$bilbi_indicator_name'
+	'bilbi_denominator' 'image/tiff;application=geotiff[]' '$bilbi_denominator_name'
+	'study_area' 'application/geopackage+sqlite3' '$study_area'
+&&
+Rscript '$__tool_directory__/bilbi_weighted_mean.R']]></command>
+  <inputs>
+    <param name="bilbi_indicator" label="BILBI indicator tif file" help=" description: Tiff file of the BILBI CSIRO indicator of choice. Can be Protected Area Representativeness and Connectedness (PARC), Bioclimatic&#10;Ecosystem Resilience Index (BERI), or the Biodiversity Habitat Index (BHI)&#10; format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="bilbi_denominator" label="BILBI denominator tif file" help=" description: Tiff file to calculate the weighted geometric mean format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="study_area" label="Study area" help=" description: Study area over which to calculate the weighted geometric mean value for the indicator" optional="true" type="data" format="ab1"/>
+  </inputs>
+  <outputs>
+    <data name="summarised_values" label="Indicator summary" format="csv" from_work_dir="summarised_values.csv"/>
+    <data name="time_series_plot" label="Time series plot" format="png" from_work_dir="time_series_plot.png"/>
+  </outputs>
+  <help><![CDATA[## INPUTS ##
+BILBI indicator tif file:
+	Tiff file of the BILBI CSIRO indicator of choice. Can be Protected Area Representativeness and Connectedness (PARC), Bioclimatic
+Ecosystem Resilience Index (BERI), or the Biodiversity Habitat Index (BHI)
+
+	
+BILBI denominator tif file:
+	Tiff file to calculate the weighted geometric mean
+	
+Study area:
+	Study area over which to calculate the weighted geometric mean value for the indicator
+	
+## OUTPUTS ##
+Indicator summary:
+	Study area over which to calculate the weighted geometric mean value for the indicator
+Time series plot:
+	Study area over which to calculate the weighted geometric mean value for the indicator
+]]></help>
+</tool>
