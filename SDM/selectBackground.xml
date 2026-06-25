@@ -1,0 +1,80 @@
+<tool id="selectBackground" name="Background Points" version="1.0">
+  <description>This script creates a set of pseudo-absences/background points.</description>
+  <requirements>
+    <requirement type="package">r-rjson</requirement>
+    <requirement type="package">r-terra</requirement>
+    <requirement type="package">r-dplyr</requirement>
+    <requirement type="package">r-raster</requirement>
+    <requirement type="package">r-CoordinateCleaner</requirement>
+    <requirement type="package">r-stars</requirement>
+    <requirement type="package">r-rstac</requirement>
+    <requirement type="package">r-gdalcubes</requirement>
+    <credentials name="env_vars" version="1.0" label="environnement variables" description="environnement variables including credentials">
+      <secret name="SCRIPT_LOCATION" inject_as_env="SCRIPT_LOCATION" optional="false" label="script location"/>
+    </credentials>
+  </requirements>
+  <command detect_errors="exit_code"><![CDATA[
+ln -s '$presence' '${presence_elm.element_identifier}';
+ln -s '$extent' '${extent_elm.element_identifier}';
+mkdir predictors &&
+#set $predictors_names = ''
+#for $predictors_elm in $predictors:
+ln -s '$predictors' 'predictors/${predictors_elm.element_identifier}' &&
+#set $predictors_names += ${predictors_elm.element_identifier} + ","
+#end for
+
+ln -s '$raster' '${raster_elm.element_identifier}';
+
+python '$__tool_directory__/data-formater.py'
+	'presence' 'text/tab-separated-values' '$presence'
+	'extent' 'application/dbf' '$extent'
+	'method_background' 'options' '$method_background'
+	'n_background' 'int' '$n_background'
+	'predictors' 'image/tiff;application=geotiff[]' '$predictors_name'
+	'raster' 'image/tiff;application=geotiff' '$raster'
+&&
+Rscript '$__tool_directory__/selectBackground.R']]></command>
+  <inputs>
+    <param name="presence" label="presence" help="example: /scripts/SDM/selectBackground_presence.tsv description: Dataframe, presence data." optional="true" type="data" format="tabular,tsv"/>
+    <param name="extent" label="extent" help="example: /scripts/SDM/extentToBbox_extent.shp description: shapefile, representing a study extent" optional="true" type="data" format="shp"/>
+    <param name="method_background" label="method background" help="example: random description: method used to sample background points" optional="true" type="select">
+      <option value="random">random</option>
+      <option value="inclusion_buffer">inclusion_buffer</option>
+      <option value="weighted_raster">weighted_raster</option>
+      <option value="unweighted_raster">unweighted_raster</option>
+      <option value="thickening">thickening</option>
+    </param>
+    <param name="n_background" label="number of background points" help="example: 10000 description: number of background points" optional="true" type="integer"/>
+    <param name="predictors" label="predictors" help="example: /scripts/filtering/cleanCoordinates_predictors.tif description: raster, predictors variables format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="raster" label="raster file" help="example: /scripts/data/heatmapGBIF-reptiles.tif description: taxa-specific raster of sampling, used in weighted_raster and unweighted_raster methods" optional="true" type="data" format="tiff"/>
+  </inputs>
+  <outputs>
+    <data name="n_background" label="nb background" format="" from_work_dir="n_background."/>
+    <data name="background" label="background" format="tabular,tsv" from_work_dir="background.tabular,tsv"/>
+  </outputs>
+  <help><![CDATA[## INPUTS ##
+presence:
+	Dataframe, presence data.
+	example: /scripts/SDM/selectBackground_presence.tsv
+extent:
+	shapefile, representing a study extent
+	example: /scripts/SDM/extentToBbox_extent.shp
+method background:
+	method used to sample background points
+	example: random
+number of background points:
+	number of background points
+	example: 10000
+predictors:
+	raster, predictors variables
+	example: /scripts/filtering/cleanCoordinates_predictors.tif
+raster file:
+	taxa-specific raster of sampling, used in weighted_raster and unweighted_raster methods
+	example: /scripts/data/heatmapGBIF-reptiles.tif
+## OUTPUTS ##
+nb background:
+	taxa-specific raster of sampling, used in weighted_raster and unweighted_raster methods
+background:
+	taxa-specific raster of sampling, used in weighted_raster and unweighted_raster methods
+]]></help>
+</tool>

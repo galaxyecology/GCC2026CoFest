@@ -1,0 +1,76 @@
+<tool id="removeCollinearity" name="Remove Collinearity" version="1.0">
+  <description>Remove collinearity between a series of predictor rasters with the exact same extent CRS and resolution.</description>
+  <requirements>
+    <requirement type="package">r-terra</requirement>
+    <requirement type="package">r-rjson</requirement>
+    <requirement type="package">r-dplyr</requirement>
+    <requirement type="package">r-gdalcubes</requirement>
+    <credentials name="env_vars" version="1.0" label="environnement variables" description="environnement variables including credentials">
+      <secret name="SCRIPT_LOCATION" inject_as_env="SCRIPT_LOCATION" optional="false" label="script location"/>
+    </credentials>
+  </requirements>
+  <command detect_errors="exit_code"><![CDATA[
+mkdir rasters &&
+#set $rasters_names = ''
+#for $rasters_elm in $rasters:
+ln -s '$rasters' 'rasters/${rasters_elm.element_identifier}' &&
+#set $rasters_names += ${rasters_elm.element_identifier} + ","
+#end for
+
+
+python '$__tool_directory__/data-formater.py'
+	'rasters' 'image/tiff;application=geotiff[]' '$rasters_name'
+	'method' 'options' '$method'
+	'method_cor_vif' 'options' '$method_cor_vif'
+	'nb_sample' 'int' '$nb_sample'
+	'cutoff_cor' 'float' '$cutoff_cor'
+	'cutoff_vif' 'int' '$cutoff_vif'
+&&
+Rscript '$__tool_directory__/removeCollinearity.R']]></command>
+  <inputs>
+    <param name="rasters" label="rasters" help="example: [] description: array of input raster paths format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="method" label="method" help="example: vif.cor description: Option, method used to compute collinearity between variables" optional="true" type="select">
+      <option value="vif.cor">vif.cor</option>
+      <option value="vif.step">vif.step</option>
+      <option value="pearson">pearson</option>
+      <option value="spearman">spearman</option>
+      <option value="kendall">kendall</option>
+    </param>
+    <param name="method_cor_vif" label="correlation coefficient for vif.cor method" help="example: pearson description: Option, method to calculate the coefficient of collinearity, only used if method == vif.cor" optional="true" type="select">
+      <option value="pearson">pearson</option>
+      <option value="spearman">spearman</option>
+      <option value="kendall">kendall</option>
+    </param>
+    <param name="nb_sample" label="nb sample" help="example: 5000 description: Integer, number of points to select to calculate collinearity" optional="true" type="integer"/>
+    <param name="cutoff_cor" label="cutoff correlation" help="example: 0.75 description: Float, correlation cutoff (used with vif.cor, pearson spearman and kendall method)" optional="true" type="float"/>
+    <param name="cutoff_vif" label="VIF correlation" help="example: 8 description: Integer, VIF correlation cutoff (used with vif.step method)" optional="true" type="integer"/>
+  </inputs>
+  <outputs>
+    <collection name="rasters_selected" label="rasters_selected" format="tiff" type="list">
+      <discover_datasets directory="rasters_selected"/>
+    </collection>
+  </outputs>
+  <help><![CDATA[## INPUTS ##
+rasters:
+	array of input raster paths
+	example: []
+method:
+	Option, method used to compute collinearity between variables
+	example: vif.cor
+correlation coefficient for vif.cor method:
+	Option, method to calculate the coefficient of collinearity, only used if method == vif.cor
+	example: pearson
+nb sample:
+	Integer, number of points to select to calculate collinearity
+	example: 5000
+cutoff correlation:
+	Float, correlation cutoff (used with vif.cor, pearson spearman and kendall method)
+	example: 0.75
+VIF correlation:
+	Integer, VIF correlation cutoff (used with vif.step method)
+	example: 8
+## OUTPUTS ##
+rasters_selected:
+	Integer, VIF correlation cutoff (used with vif.step method)
+]]></help>
+</tool>

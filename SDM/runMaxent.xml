@@ -1,0 +1,133 @@
+<tool id="runMaxent" name="MaxEnt" version="1.0">
+  <description>This script runs MaxEnt algorithm based on ENMeval package.</description>
+  <requirements>
+    <requirement type="package">libgdal</requirement>
+    <requirement type="package">r-abind</requirement>
+    <requirement type="package">r-base</requirement>
+    <requirement type="package">r-curl</requirement>
+    <requirement type="package">r-dismo</requirement>
+    <requirement type="package">r-downloader</requirement>
+    <requirement type="package">r-dplyr</requirement>
+    <requirement type="package" version="2.0.3">r-enmeval</requirement>
+    <requirement type="package">r-ecospat</requirement>
+    <requirement type="package">r-essentials</requirement>
+    <requirement type="package">r-geojsonsf</requirement>
+    <requirement type="package">r-ggsci</requirement>
+    <requirement type="package">r-jpeg</requirement>
+    <requirement type="package">r-landscapemetrics</requirement>
+    <requirement type="package">r-magrittr</requirement>
+    <requirement type="package">r-png</requirement>
+    <requirement type="package">r-purrr</requirement>
+    <requirement type="package">r-rcurl</requirement>
+    <requirement type="package">r-rgbif</requirement>
+    <requirement type="package">r-remotes</requirement>
+    <requirement type="package">r-rjava</requirement>
+    <requirement type="package">r-rjson</requirement>
+    <requirement type="package">r-sf</requirement>
+    <requirement type="package">r-stars</requirement>
+    <requirement type="package">r-stringr</requirement>
+    <requirement type="package">r-terra</requirement>
+    <requirement type="package">r-this.path</requirement>
+    <requirement type="package">r-tidyselect</requirement>
+    <requirement type="package">r-tidyverse</requirement>
+    <requirement type="package">r-stringr</requirement>
+    <credentials name="env_vars" version="1.0" label="environnement variables" description="environnement variables including credentials">
+      <secret name="SCRIPT_LOCATION" inject_as_env="SCRIPT_LOCATION" optional="false" label="script location"/>
+    </credentials>
+  </requirements>
+  <command detect_errors="exit_code"><![CDATA[
+ln -s '$presence_background' '${presence_background_elm.element_identifier}';
+mkdir predictors &&
+#set $predictors_names = ''
+#for $predictors_elm in $predictors:
+ln -s '$predictors' 'predictors/${predictors_elm.element_identifier}' &&
+#set $predictors_names += ${predictors_elm.element_identifier} + ","
+#end for
+
+mkdir rm &&
+#set $rm_names = ''
+#for $rm_elm in $rm:
+ln -s '$rm' 'rm/${rm_elm.element_identifier}' &&
+#set $rm_names += ${rm_elm.element_identifier} + ","
+#end for
+
+
+python '$__tool_directory__/data-formater.py'
+	'presence_background' 'text/tab-separated-values' '$presence_background'
+	'predictors' 'image/tiff;application=geotiff[]' '$predictors_name'
+	'fc' 'text[]' '$fc_name'
+	'rm' 'float[]' '$rm_name'
+	'partition_type' 'options' '$partition_type'
+	'orientation_block' 'options' '$orientation_block'
+	'crs' 'bboxCRS' '$crs'
+	'n_folds' 'int' '$n_folds'
+	'method_select_params' 'options' '$method_select_params'
+&&
+Rscript '$__tool_directory__/runMaxent.R']]></command>
+  <inputs>
+    <param name="presence_background" label="presence background" help="example: /scripts/SDM/runModel_presence_background.tsv description: presence" optional="true" type="data" format="tabular,tsv"/>
+    <param name="predictors" label="predictors" help="example: ['/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio141981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio151981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio181981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio21981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio31981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio81981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio91981-01-01.tif'] description: layer names (predictors) as a list, or path to a list format: list of comma separated values of image/tiff;application=geotiff types" optional="true" type="data_collection" format="tiff"/>
+    <param name="fc" label="feature classes" help="example: ['L', 'LQ', 'LQHP'] description: Vector of strings, feature classes for MaxEnt algorithm." optional="true" type="text"/>
+    <param name="rm" label="regularization multiplier" help="example: [0.5, 1, 2] description: Vector of numbers, regularization multipliers for MaxEnt algorithm. format: list of comma separated values of float types" optional="true" type="data_collection"/>
+    <param name="partition_type" label="partition type" help="example: block description: String, name of partitioning technique." optional="true" type="select">
+      <option value="randomkfold">randomkfold</option>
+      <option value="jackknife">jackknife</option>
+      <option value="block">block</option>
+      <option value="checkerboard1">checkerboard1</option>
+      <option value="checkerboard2">checkerboard2</option>
+    </param>
+    <param name="orientation_block" label="orientation block" help="example: lat_lon description: String, order of spatial partitioning for block technique.." optional="true" type="select">
+      <option value="lat_lon">lat_lon</option>
+      <option value="lon_lat">lon_lat</option>
+      <option value="lon_lon">lon_lon</option>
+      <option value="lat_lat">lat_lat</option>
+    </param>
+    <param name="crs" label="CRS" help=" description: Object containing CRS.&#10;this file can be generated by Biab special type input generator" optional="true" type="data" format="json"/>
+    <param name="n_folds" label="number of folds" help="example: 5 description: Integer, number of random k-folds for randomkfold technique." optional="true" type="integer"/>
+    <param name="method_select_params" label="params selection method" help="example: p10 description: String, method to select the best combination of MaxEnt parameters." optional="true" type="select">
+      <option value="p10">p10</option>
+      <option value="AIC">AIC</option>
+      <option value="AUC">AUC</option>
+    </param>
+  </inputs>
+  <outputs>
+    <data name="sdm_pred" label="predictions" format="tiff" from_work_dir="sdm_pred.tiff"/>
+    <collection name="sdm_runs" label="runs predictions" format="tiff" type="list">
+      <discover_datasets directory="sdm_runs"/>
+    </collection>
+  </outputs>
+  <help><![CDATA[## INPUTS ##
+presence background:
+	presence
+	example: /scripts/SDM/runModel_presence_background.tsv
+predictors:
+	layer names (predictors) as a list, or path to a list
+	example: ['/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio141981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio151981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio181981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio21981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio31981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio81981-01-01.tif', '/output/SDM/loadPredictors_R/e09acd85debd23c991652771b1d771b2/bio91981-01-01.tif']
+feature classes:
+	Vector of strings, feature classes for MaxEnt algorithm.
+	example: ['L', 'LQ', 'LQHP']
+regularization multiplier:
+	Vector of numbers, regularization multipliers for MaxEnt algorithm.
+	example: [0.5, 1, 2]
+partition type:
+	String, name of partitioning technique.
+	example: block
+orientation block:
+	String, order of spatial partitioning for block technique..
+	example: lat_lon
+CRS:
+	Object containing CRS.
+	
+number of folds:
+	Integer, number of random k-folds for randomkfold technique.
+	example: 5
+params selection method:
+	String, method to select the best combination of MaxEnt parameters.
+	example: p10
+## OUTPUTS ##
+predictions:
+	String, method to select the best combination of MaxEnt parameters.
+runs predictions:
+	String, method to select the best combination of MaxEnt parameters.
+]]></help>
+</tool>
